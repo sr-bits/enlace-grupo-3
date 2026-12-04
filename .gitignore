@@ -1,0 +1,36 @@
+# LaTeX build files (the main.pdf preview stays tracked)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lol
+*.lot
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.glo
+*.gls
+*.glg
+*.acn
+*.acr
+*.alg
+*.ist
+*.spl
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Dados locais dos nós e evidência gerada
+profiles/
+evidence/*
+!evidence/.gitkeep
+.env

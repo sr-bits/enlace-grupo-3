@@ -1,0 +1,8 @@
+.git
+report
+profiles
+evidence
+docs
+tests
+**/__pycache__
+.env

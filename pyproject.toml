@@ -1,0 +1,16 @@
+[project]
+name = "enlace"
+version = "0.1.0"
+description = "Enlace - mensageiro P2P seguro (projeto final de Criptografia Aplicada)"
+requires-python = ">=3.12"
+dependencies = ["cryptography>=44"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["enlace"]

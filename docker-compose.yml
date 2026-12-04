@@ -1,0 +1,52 @@
+# Enlace: nó de arranque + 4 nós (um por elemento do grupo).
+#   docker compose up --build                 -> GUIs em :8081..8084
+#   docker compose --profile demo up --build  -> + sniffer para D1/D2 (evidence/d1.pcap)
+
+x-node: &node
+  build: .
+  image: enlace:dev
+  depends_on: [bootstrap]
+  environment:
+    BOOTSTRAP: http://bootstrap:9000
+  restart: unless-stopped
+
+services:
+  bootstrap:
+    build: .
+    image: enlace:dev
+    command: ["python", "-m", "enlace.bootstrap", "--port", "9000"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:9000:9000"]
+    restart: unless-stopped
+
+  alice:
+    <<: *node
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: alice }
+    ports: ["${BIND_ADDR:-127.0.0.1}:8081:8080"]
+    volumes: ["./profiles/alice:/data"]
+
+  bob:
+    <<: *node
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: bob }
+    ports: ["${BIND_ADDR:-127.0.0.1}:8082:8080"]
+    volumes: ["./profiles/bob:/data"]
+
+  carol:
+    <<: *node
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: carol }
+    ports: ["${BIND_ADDR:-127.0.0.1}:8083:8080"]
+    volumes: ["./profiles/carol:/data"]
+
+  dave:
+    <<: *node
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: dave }
+    ports: ["${BIND_ADDR:-127.0.0.1}:8084:8080"]
+    volumes: ["./profiles/dave:/data"]
+
+  # Captura o tráfego do bob (D1/D2). Só arranca com --profile demo.
+  sniffer:
+    image: nicolaka/netshoot
+    profiles: ["demo"]
+    network_mode: "service:bob"
+    command: ["tcpdump", "-i", "any", "-U", "-w", "/pcap/d1.pcap", "tcp port 7000"]
+    volumes: ["./evidence:/pcap"]
+    depends_on: [bob]

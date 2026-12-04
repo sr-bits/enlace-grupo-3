@@ -18,35 +18,35 @@ services:
     ports: ["${BIND_ADDR:-127.0.0.1}:9000:9000"]
     restart: unless-stopped
 
-  alice:
+  bruna:
     <<: *node
-    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: alice }
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: bruna }
     ports: ["${BIND_ADDR:-127.0.0.1}:8081:8080"]
-    volumes: ["./profiles/alice:/data"]
+    volumes: ["./profiles/bruna:/data"]
 
-  bob:
+  henrique:
     <<: *node
-    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: bob }
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: henrique }
     ports: ["${BIND_ADDR:-127.0.0.1}:8082:8080"]
-    volumes: ["./profiles/bob:/data"]
+    volumes: ["./profiles/henrique:/data"]
 
-  carol:
+  tomas:
     <<: *node
-    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: carol }
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: tomas }
     ports: ["${BIND_ADDR:-127.0.0.1}:8083:8080"]
-    volumes: ["./profiles/carol:/data"]
+    volumes: ["./profiles/tomas:/data"]
 
-  dave:
+  joao:
     <<: *node
-    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: dave }
+    environment: { BOOTSTRAP: "http://bootstrap:9000", NODE_NAME: joao }
     ports: ["${BIND_ADDR:-127.0.0.1}:8084:8080"]
-    volumes: ["./profiles/dave:/data"]
+    volumes: ["./profiles/joao:/data"]
 
-  # Captura o tráfego do bob (D1/D2). Só arranca com --profile demo.
+  # Captura o tráfego do henrique (D1/D2). Só arranca com --profile demo.
   sniffer:
     image: nicolaka/netshoot
     profiles: ["demo"]
-    network_mode: "service:bob"
+    network_mode: "service:henrique"
     command: ["tcpdump", "-i", "any", "-U", "-w", "/pcap/d1.pcap", "tcp port 7000"]
     volumes: ["./evidence:/pcap"]
-    depends_on: [bob]
+    depends_on: [henrique]

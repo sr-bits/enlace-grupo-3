@@ -18,7 +18,7 @@ são responsabilidade de cada nó, e as mensagens vão diretamente entre pares.
               └──────────────▲───────────────┘
         registo e descoberta │
    ┌──────────┬──────────────┼──────────────┬──────────┐
- alice :8081   bob :8082      carol :8083    dave :8084     ← GUI de cada nó no browser
+ bruna :8081   henrique :8082   tomas :8083   joao :8084      ← GUI de cada nó no browser
    └──────── sessões E2E diretas entre pares (TCP :7000) ──┘
 ```
 
@@ -48,17 +48,19 @@ Pré-requisitos: Docker e Docker Compose.
 ```bash
 cp .env.example .env              # BIND_ADDR=127.0.0.1 por omissão
 docker compose up -d --build
-docker compose ps                 # bootstrap, alice, bob, carol, dave
+docker compose ps                 # bootstrap, bruna, henrique, tomas, joao
 ```
 
 Abrir no browser:
 
-| Nó | GUI |
-|----|-----|
-| alice | http://localhost:8081 |
-| bob | http://localhost:8082 |
-| carol | http://localhost:8083 |
-| dave | http://localhost:8084 |
+Cada elemento do Grupo 3 tem o seu nó (identidades de teste, criadas só para os ensaios):
+
+| Nó | Elemento | GUI |
+|----|----------|-----|
+| bruna | Bruna Marcelino | http://localhost:8081 |
+| henrique | Henrique Brites | http://localhost:8082 |
+| tomas | Tomás Manarte | http://localhost:8083 |
+| joao | João Paulo Oliveira | http://localhost:8084 |
 
 Captura de tráfego para D1/D2 (grava `evidence/d1.pcap`, abrir no Wireshark):
 
@@ -85,8 +87,8 @@ pip install -e '.[dev]'
 pytest -q
 
 python -m enlace.bootstrap --port 9000 &
-python -m enlace.node --name alice --bootstrap http://127.0.0.1:9000 --gui-port 8081 --data ./profiles/alice &
-python -m enlace.node --name bob   --bootstrap http://127.0.0.1:9000 --gui-port 8082 --data ./profiles/bob &
+python -m enlace.node --name bruna --bootstrap http://127.0.0.1:9000 --gui-port 8081 --data ./profiles/bruna &
+python -m enlace.node --name henrique --bootstrap http://127.0.0.1:9000 --gui-port 8082 --data ./profiles/henrique &
 ```
 
 ## Relatório

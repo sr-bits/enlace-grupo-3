@@ -74,4 +74,4 @@ def test_encrypt_rejects_long_text():
 
 def test_session_rejects_wrong_key_size():
     with pytest.raises(SessionError):
-        Session(b"curta", os.urandom(KEY_SIZE), os.urandom(16))
+        Session(b"curta", os.urandom(KEY_SIZE), os.urandom(32))

@@ -5,6 +5,7 @@ seq estritamente sequencial, estado só muda após validação, CLOSE apaga chav
 """
 import struct
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+from cryptography.exceptions import InvalidTag
 
 from enlace import PROTOCOL_VERSION
 
@@ -86,24 +87,84 @@ class Session:
         Formato: cabeçalho (10 B) || texto cifrado || tag (16 B).
         AAD: cabeçalho || session_id.
         """
-        if not self._is_open:
+        if self._is_open == False:
             raise SessionError("Sessão encerrada.")
         data = text.encode("utf-8")
         if len(data) > MAX_TEXT_SIZE:
             raise SessionError(f"Tamanho da mensagem excedido: máximo {MAX_TEXT_SIZE} bytes, recebidos {len(data)}.")
 
-        header = make_header(TYPE_DATA, self._send_number)
-        nonce = make_nonce(self._send_number)
-        self._send_number += 1  # antes de cifrar: em caso de falha, o nonce não é reutilizado
-
+        number = self._next_number()
+        header = make_header(TYPE_DATA, number)
+        nonce = make_nonce(number)
         cipher = ChaCha20Poly1305(self._send_key)
         cipher_text = cipher.encrypt(nonce, data, header + self._session_id)
         return header + cipher_text
 
+    def _next_number(self) -> int:
+        """Devolve o número da próxima mensagem a enviar e avança o contador (RS8)."""
+        number = self._send_number
+        self._send_number += 1
+        return number
 
 
-    def decrypt(self, message):
-        pass
+
+
+    def decrypt(self, message:bytes) -> str | None:
+        """ Verifica e decifra uma mensagem recebida (RS4, RS11, RS12).
+        Contador avança pós autenticação: mensagem rejeitada não altera estado da sessão
+        
+        Raises:
+            SessionError: se a mensagem for rejeitada ou sessão fechada
+            """
+        #1 estado sessão + validar cabeçalho
+        if self._is_open == False:
+            raise SessionError(f"Sessão encerrada")
+        if len(message)< MIN_MESSAGE_SIZE or len(message)> MAX_MESSAGE_SIZE:
+            raise SessionError(f"Tamanho da mensagem inválido: {len(message)} bytes.")
+
+        #2 Separar e validar cabeçalho
+        header = message[:HEADER_SIZE] # 10 primeiros bytes
+        cipher_text = message[HEADER_SIZE:] # texto cifrado + tag
+        check_header(header,self._receive_number)
+        nonce = make_nonce(self._receive_number)
+        message_type = check_header(header,self._receive_number)
+
+        #3 Autenticar e decifrar
+        cipher = ChaCha20Poly1305(self._receive_key)
+        try:
+            data = cipher.decrypt(nonce, cipher_text, header + self._session_id) # tag inválida: InvalidTag, sem devolver dados
+        except InvalidTag:
+            raise SessionError("Autenticação falhou: mensagem rejeitada.") from None
+        self._receive_number +=1 # só após autenticação (RS11)
+
+        if message_type == TYPE_CLOSE:
+            self._erase()
+            return None
+
+        #4 Conversão bytes -> texto em claro
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise SessionError("Conteudo inválido: não é UTF-8") from None
+
+        
 
     def close(self):
-        pass
+        """Encerra a sessão, apaga as chaves e devovle menssagem CLOSE (RS9)"""
+        if self._is_open == False:
+            raise SessionError("Sessão já encerrada.")
+
+        number = self._next_number()
+        header= make_header(TYPE_CLOSE,number)
+        nonce =make_nonce(number)
+        cipher= ChaCha20Poly1305(self._send_key)
+        cipher_text = cipher.encrypt(nonce, b"",header + self._session_id)
+        self._erase()
+        return header + cipher_text
+
+    def _erase(self) -> None:
+        """Apagar chaves da sessão.
+        Nota:o Python não garante a limpeza imediata da memória (RS9)."""
+        self._send_key = b""
+        self._receive_key = b""
+        self._is_open = False
